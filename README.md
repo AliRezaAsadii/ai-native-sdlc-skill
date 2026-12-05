@@ -2,7 +2,7 @@
 
 A drop-in skill and prompt pack that starts and runs any coding project the way Anthropic's **AI-native SDLC playbook** describes: every stage commits one artifact (`intent.md`, `spec.md`, `plan.md`, diff + tests, PR review findings, incident record), and the next stage starts by reading it. Works with **Claude** first, then **OpenAI Codex**, then Cursor, GitHub Copilot, Windsurf, Gemini CLI, or any chat via plain prompts.
 
-> **Unofficial adaptation.** This project is not made or endorsed by Anthropic. The method comes from Anthropic's article [The AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) and the [Claude Academy course](https://academy.claude.com/courses/ai-native-sdlc-playbook). Credit goes to its authors. Where this repo adds something of its own (the `sdlc-*` prompts, folder naming, the non-Claude tool mapping, the test-lock hook) it is labeled "adapted" or "suggested". Read the original for the full reasoning, metrics and governance.
+> **Unofficial adaptation.** This project is not made or endorsed by Anthropic. The method comes from Anthropic's article [The AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) and the [Claude Academy course](https://academy.claude.com/courses/ai-native-sdlc-playbook). Credit goes to its author, Louis Claxton (Anthropic Applied AI), and the contributors named there. Where this repo adds something of its own (the `sdlc-*` prompts, folder naming, the non-Claude tool mapping, the test-lock hook) it is labeled "adapted" or "suggested". Read the original for the full reasoning, metrics and governance.
 
 ## The idea in 30 seconds
 
@@ -10,6 +10,7 @@ Code is no longer the bottleneck; the human-speed steps around it are. So:
 
 - **Define the project in the repo**, in version-controlled markdown, not in chat or tickets.
 - **Plan before code.** Start in plan mode, interrogate the plan, commit `plan.md`.
+- **Keep a map of the code** (`CODEMAP.md`, adapted): stack plus one line per module, read on demand, updated in the same commit as structural changes.
 - **Keep memory short** (`CLAUDE.md` / `AGENTS.md` under a page). Long procedures become skills.
 - **Give the agent a one-command feedback loop** (build, test, lint) and require pasted output before "done".
 - **Hooks enforce what must always hold.** Humans approve at the gates; the agent never passes the production gate.
@@ -95,7 +96,7 @@ scripts/install.sh codex --global                  # -> ~/.codex/AGENTS.md, ~/.a
 | **Gemini CLI** | `scripts/install.sh gemini` | `GEMINI.md` | `.gemini/commands/sdlc/*.toml`, run `/sdlc:plan`, then `/commands reload` |
 | **Any chat or agent** | copy by hand | `adapters/generic/system-prompt.md` as the system prompt | paste `adapters/generic/prompts/sdlc-*.md` (or `all-prompts.md`) |
 
-These adapters are thin: each is the same short rule set (`prompts/_core.md`) and the same nine prompts, rendered into that tool's file format. Where a tool has no plan mode, hooks or subagents, [`references/other-tools.md`](skills/ai-native-sdlc/references/other-tools.md) maps the playbook mechanism to the closest equivalent (pre-commit hooks, CI required checks, branch protection).
+These adapters are thin: each is the same short rule set (`prompts/_core.md`) and the same ten prompts, rendered into that tool's file format. Where a tool has no plan mode, hooks or subagents, [`references/other-tools.md`](skills/ai-native-sdlc/references/other-tools.md) maps the playbook mechanism to the closest equivalent (pre-commit hooks, CI required checks, branch protection).
 
 ## Prompts and how to invoke them
 
@@ -104,6 +105,7 @@ Names are prefixed `sdlc-` so they never collide with built-in commands such as 
 | Prompt | What it does | Claude Code | Codex (prompts) | Cursor | Copilot / Windsurf | Gemini CLI |
 |---|---|---|---|---|---|---|
 | `sdlc-start` | Bootstrap repo: memory file, `REVIEW.md`, `intent/`, one-command checks | `/sdlc-start` | `/prompts:sdlc-start` | `/sdlc-start` | `/sdlc-start` | `/sdlc:start` |
+| `sdlc-lite` | (adapted) Small low-risk change: skip intent and spec, short plan, build, test, review | `/sdlc-lite <change>` | `/prompts:sdlc-lite` | `/sdlc-lite` | `/sdlc-lite` | `/sdlc:lite` |
 | `sdlc-intent` | Interview the originator, write `intent.md` | `/sdlc-intent <idea>` | `/prompts:sdlc-intent` | `/sdlc-intent` | `/sdlc-intent` | `/sdlc:intent <idea>` |
 | `sdlc-spec` | Accepted intent into `spec.md` with R1.. and flagged concerns | `/sdlc-spec` | `/prompts:sdlc-spec` | `/sdlc-spec` | `/sdlc-spec` | `/sdlc:spec` |
 | `sdlc-plan` | Plan mode, interrogate, commit `plan.md` | `/sdlc-plan` | `/prompts:sdlc-plan` | `/sdlc-plan` | `/sdlc-plan` | `/sdlc:plan` |
@@ -134,10 +136,10 @@ skills/ai-native-sdlc/            the skill (single source of truth)
   references/hooks.md             hook, subagent, CI and bands.yaml examples
   references/other-tools.md       Claude Code mechanism -> equivalent in other tools
   templates/                      intent.md, spec.md, plan.md, CLAUDE.md, REVIEW.md,
-                                  incident.md, review-checklist.md, project-tree.md
+                                  incident.md, review-checklist.md, project-tree.md, codemap.md
 prompts/                          source for all stage prompts and the shared core rules
   _core.md                        always-on rules used by every adapter
-  sdlc-{start,intent,spec,plan,build,test,review,deploy,incident}.md
+  sdlc-{start,lite,intent,spec,plan,build,test,review,deploy,incident}.md
 adapters/                         generated; one thin folder per tool (see Install)
   claude-code/                    commands/, hooks/ (production-gate, protect-tests), settings.example.json
   codex/  cursor/  copilot/  windsurf/  gemini/  generic/
@@ -152,7 +154,7 @@ To change a prompt: edit `prompts/*.md` (or `_core.md`), run `python3 scripts/bu
 
 ## Token efficiency
 
-`SKILL.md` stays short and loads only when its description matches; detail sits in `references/` and `templates/` and is read on demand. Always-on rules are one short page. Procedures live in prompts you call explicitly, so nothing long sits in context until you need it.
+Honest version: the playbook makes no token-saving claim, and this skill costs tokens before it saves any. Idle, only the one-line description loads (~100 tokens). Running a stage costs roughly 2-4k tokens (`SKILL.md` plus a prompt, more if you open `references/`). The saving comes from the handoff: each stage reads one short artifact (and the relevant `CODEMAP.md` lines) instead of a long chat or a repo search. That pays off on medium and large changes with a fresh session per stage (adapted rule), not on one-line fixes: use `sdlc-lite` there. Not measured; no A/B test has been run.
 
 ## Limits
 

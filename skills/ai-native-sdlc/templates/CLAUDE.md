@@ -14,9 +14,10 @@
 
 ## Architecture
 - <dir>/ - <what lives here>
+- Module map: see CODEMAP.md (read the relevant lines only).
 - intent/ holds intent.md, spec.md and plan.md for each change.
 
-## Workflow
+## Workflow (adapted)
 - Start every change in plan mode. Read intent/<change>/spec.md first.
 - Commit the approved plan as intent/<change>/plan.md. Update it in the same commit if the work departs from it.
 - Run build, test and lint before reporting a task complete, and paste the output.

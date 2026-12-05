@@ -11,10 +11,24 @@ Bootstrap this repository for the AI-native SDLC. Project goal, if given: [PASTE
 
 1. Inspect the repo: stack, existing docs, how to build, test and lint. Do not overwrite existing files; propose a diff instead.
 2. Create or update the memory file (CLAUDE.md for Claude Code, AGENTS.md for other tools). Under one page: Commands, Conventions, Architecture, Workflow, Things the agent gets wrong. Run `/init` first if available, then cut it down.
-3. Create `REVIEW.md` (passes: bugs, security, compliance vs spec.md and plan.md; define Important vs Nit; nit cap 5; do-not-report list), plus `intent/` and `incidents/` folders.
-4. Make sure one command each exists for build, test and lint (for example `make build`, `make test`, `make lint`) and exits non-zero on failure. Run them and note the healthy output in the memory file.
-5. Propose, but do not add without approval: hooks or CI checks for protected paths, formatter after edits, blocking test edits during a fix, and a production-release gate.
-6. Commit the scaffold with a clear message. Then tell the user the next step: `sdlc-intent`.
+3. Generate `CODEMAP.md` from the code (stack, then one line per module: purpose, entry point, key files, dependencies, tests) and link it from the memory file under Architecture. Keep it to one line per module.
+4. Create `REVIEW.md` (passes: bugs, security, compliance vs spec.md and plan.md; define Important vs Nit; nit cap 5; do-not-report list), plus `intent/` and `incidents/` folders.
+5. Make sure one command each exists for build, test and lint (for example `make build`, `make test`, `make lint`) and exits non-zero on failure. Run them and note the healthy output in the memory file.
+6. Propose, but do not add without approval: hooks or CI checks for protected paths, formatter after edits, blocking test edits during a fix, and a production-release gate.
+7. Commit the scaffold with a clear message. Then tell the user the next step: `sdlc-intent`.
+
+
+---
+
+## sdlc-lite: Lite mode (adapted): small low-risk change, skip intent and spec, keep a short plan, then build, test, review
+
+Lite mode for a small, low-risk, well-covered change: [PASTE YOUR TASK HERE]
+
+Escalate to the full chain (`sdlc-intent`) if it touches auth, data, migrations, public APIs, protected paths, or more than a few files.
+1. Read the memory file and the relevant CODEMAP.md lines. Write a short plan (files that change, proof) in the PR description or `plan.md`, and get it accepted. Nothing is implemented without a plan.
+2. Bug: write the failing test first, commit it, then fix without editing it.
+3. Implement, update CODEMAP.md if structure changed, then run build, test and lint and paste the output.
+4. Open a PR. Review runs `sdlc-review`; a human code owner approves.
 
 
 ---
@@ -50,7 +64,7 @@ Stage 2, Design. Input: [PASTE YOUR TASK HERE] (default: the newest intent/<chan
 Stage 3, Build, step one: the plan. Input: [PASTE YOUR TASK HERE] (default: newest change folder).
 
 Work in plan mode: read the code, change nothing, until the human accepts the plan.
-1. Read intent.md, spec.md and the project memory file.
+1. Read intent.md and spec.md (whichever exist), the project memory file and the relevant CODEMAP.md lines. Interview the human on anything unclear.
 2. Draft the plan with: Files that change; Order of work (cite requirement numbers); Risks (cite spec concerns); Options not chosen; Proof (tests that cover each requirement, plus the commands to run).
 3. Interrogate it yourself and show the answers: What could this change break? Which step is riskiest? What other options did you decide against?
 4. Iterate with the human until an engineer who never saw this conversation could implement it from the plan alone.
@@ -66,8 +80,9 @@ Stage 3, Build, step two: implement. Input: [PASTE YOUR TASK HERE] (default: new
 1. Read plan.md. If none is accepted, stop and run `sdlc-plan` first.
 2. Implement in the plan's order, aiming for a single pass. Write tests with the code.
 3. If the work departs from the plan, update plan.md in the same commit and say why.
-4. Respect the memory file's conventions and protected paths. Never touch credentials, generated code, or frozen packages.
-5. When finished, run `sdlc-test` behavior: build, test, lint, paste the output. Then open a PR whose description links intent.md, spec.md and plan.md.
+4. If the change adds, moves or removes a module or entry point, update the matching CODEMAP.md line in the same commit.
+5. Respect the memory file's conventions and protected paths. Never touch credentials, generated code, or frozen packages.
+6. When finished, run `sdlc-test` behavior: build, test, lint, paste the output. Then open a PR whose description links intent.md, spec.md and plan.md.
 
 
 ---
@@ -93,7 +108,7 @@ Stage 5, review. Target: [PASTE YOUR TASK HERE] (default: the current branch dif
 1. Read REVIEW.md, the project memory file, and the change's intent.md, spec.md and plan.md.
 2. Run three passes, tagging each finding with its pass: Bugs (logic, edge cases, regressions); Security (injection, auth gaps, PII or secrets in logs or diff); Compliance (diff satisfies every Rn in spec.md, matches plan.md, follows design principles).
 3. Rank findings: Important (breaks behavior, leaks data, breaches policy) vs Nit. Cap nits per REVIEW.md (default 5) and summarize the rest as a count. Skip generated files and anything CI already enforces.
-4. Check the evidence: pasted or CI build/test/lint output; no test weakened or deleted.
+4. Check the evidence: pasted or CI build/test/lint output; no test weakened or deleted. Flag drift if the diff changes structure but not CODEMAP.md.
 5. Output the findings by severity with file and line, and a one-line verdict. Do not approve or merge: findings inform the human code owner, who approves. If you wrote this code, you may not approve it.
 6. If the same mistake appears for the second time, propose a line for the memory file. If the change makes the memory file outdated, propose the edit.
 
@@ -120,6 +135,6 @@ Stage 6, Maintain. Trigger: [PASTE YOUR TASK HERE]
 1. Diagnose read-only. Gather evidence: what moved, by how much versus baseline, relevant logs, runs, deploys in the window. Do not change production.
 2. Write `incidents/<date>-<slug>.md` with: Detected by and band; Anomaly and evidence; Diagnosis and confidence; Action taken (none, or a PR through the review gate, or a pre-approved runbook such as rollback); Proposed outcome; Affected systems; Open questions.
 3. Act only through gated routes: a small bounded fix opens a PR for review; a pre-approved runbook may be triggered only if the response tier allows it. Never bypass review.
-4. Convert the finding to `intent/<date>-<slug>/intent.md` in the Plan format so the loop restarts at `sdlc-intent`. Anything larger than one PR goes this way.
+4. Convert the finding to `intent/<date>-<slug>/intent.md` in the Plan format so the loop restarts at `sdlc-intent`. Anything larger than one PR goes this way. A human (product owner for product-facing findings) reviews and corrects the agent-written intent.md before it is committed.
 5. The service owner triages: fix now, schedule, or dismiss. Dismissals tune the bands.
 6. When a fix ships, add an eval for this incident and record the lesson in the memory file or a lessons file.

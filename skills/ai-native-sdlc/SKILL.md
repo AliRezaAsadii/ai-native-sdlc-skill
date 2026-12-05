@@ -11,7 +11,11 @@ Source: Anthropic, "The AI-native SDLC playbook" (unofficial adaptation). Detail
 
 ## Dispatch
 
-If the user names a stage (`intent`, `spec`, `plan`, `build`, `test`, `review`, `deploy`, `incident`) or `start`, jump to it. Otherwise ask which stage the work is in, or infer it from which artifact exists (see Where things live). Never skip a stage's artifact.
+If the user names a stage (`intent`, `spec`, `plan`, `build`, `test`, `review`, `deploy`, `incident`) or `start`, jump to it. Otherwise ask which stage the work is in, or infer it from which artifact exists (see Where things live). Stages are modular (the playbook: adopt plays in any order that fits); the one hard rule is that nothing is implemented without an accepted plan.
+
+**Lite mode** (adapted; for small, low-risk, well-covered changes such as a bug fix, copy change or dependency-free refactor): skip `intent` and `spec`, keep a short `plan.md` (or the PR description: files, proof), then build, test, review. Escalate to the full chain if the change touches auth, data, migrations, public APIs, or more than a few files. Playbook basis: plan mode needs the intent artifact only "if one exists"; auto mode suits "a small blast radius, and code the tests already cover".
+
+**Fresh context per stage** (adapted): the artifact is the handoff, so start `spec`, `plan` and `review` in a new session that reads only the previous artifact, `CLAUDE.md`/`AGENTS.md` and `CODEMAP.md`. Plan, build and test may share one session. The playbook does not discuss token cost; it supports the handoff ("an engineer who has never seen the conversation could implement the change from the plan alone", verifier in a fresh context).
 
 ## Where things live
 
@@ -19,6 +23,7 @@ Project definition lives **in the repo, next to the code**, not in chat or a wik
 
 ```
 CLAUDE.md          short project memory (AGENTS.md for non-Claude tools)
+CODEMAP.md         (adapted) stack + one line per module; linked from CLAUDE.md, read on demand
 REVIEW.md          review policy for PR review passes
 Makefile           one-command build / test / lint / run
 intent/<change>/   intent.md -> spec.md -> plan.md   (one folder per change)
@@ -58,16 +63,21 @@ Full tree: `templates/project-tree.md`. Monorepo: `intent/` is just a directory.
 - **Hooks** for what must always hold: block protected paths, format/lint after edit, no secrets in the diff, block test edits during a fix, production gate. A hook can allow, ask, or block (exit code 2 blocks; message goes to the agent).
 - **Feedback loop first**: no task is "done" without pasted build/test/lint output.
 - Humans stay accountable for judgment calls: accepting intent, spec, plan, risk, merge, release.
+- **CODEMAP.md** (adapted): stack, then one line per module: purpose, entry point, key files, dependencies, tests. `plan` reads the relevant lines instead of searching the repo. `build` updates it in the same commit when structure changes; `review` flags drift (same idea as the playbook's "review also flags when a change has made CLAUDE.md outdated"). Keep it to one line per module; a stale map costs more than none.
 - Prefer subagents (`.claude/agents/`) for repeated jobs such as a verifier; run parallel sessions in separate git worktrees only while review keeps up.
 
-## Bootstrap (`start`)
+## Bootstrap (`start`, adapted)
 
 1. Inspect the repo (stack, existing docs, test/build commands). Do not overwrite existing files; propose diffs.
-2. Create `CLAUDE.md` (or `AGENTS.md`), `REVIEW.md`, `intent/`, `incidents/`, `Makefile` targets, from `templates/`.
+2. Create `CLAUDE.md` (or `AGENTS.md`), `REVIEW.md`, `intent/`, `incidents/`, `Makefile` targets, from `templates/`. Generate `CODEMAP.md` from the code (`templates/codemap.md`) and link it from the memory file.
 3. Verify the one-command loop runs and note healthy output in CLAUDE.md.
 4. Propose (do not silently add) hooks: protected paths, formatter, test-edit block, production gate.
 5. Tell the user the next step: `intent`.
 
 ## Other tools
 
-Plan mode, skills, subagents and hooks are Claude Code features. Elsewhere use the nearest equivalent: ask for a plan with "no edits until I approve"; keep rules in AGENTS.md / the tool's rules file; enforce gates with pre-commit hooks, CI checks and branch protection. See `references/other-tools.md`.
+Plan mode, skills, subagents and hooks are Claude Code features; elsewhere use the nearest equivalent. See `references/other-tools.md`.
+
+## Adoption order
+
+The playbook's dependency graph: start at any entry point (capture intent, CLAUDE.md, plan mode, feedback loop, hooks). Hooks and PR review come before CI/CD automation; CLAUDE.md and a feedback loop come before evals; the intent.md format comes before closing the loop. First run each step by hand; the end state is a loop where each accepted artifact fires the next stage (accepted intent -> spec job, approved spec -> plan mode, merged PR -> pipeline, breached band -> new intent.md).

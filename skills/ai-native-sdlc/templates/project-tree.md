@@ -6,6 +6,7 @@ Items marked (playbook) are named in Anthropic's article; the rest are suggested
 my-project/
 ├─ CLAUDE.md                      (playbook) short project memory. AGENTS.md for other tools
 ├─ REVIEW.md                      (playbook) review passes, Important vs Nit, nit cap
+├─ CODEMAP.md                     (adapted) stack + one line per module; linked from CLAUDE.md
 ├─ Makefile                       one-command build / test / lint / run
 ├─ intent/                        (playbook) shared home for the artifact chain
 │  └─ 2026-06-02-claims-status/   per-change folder (suggested)
@@ -17,14 +18,14 @@ my-project/
 ├─ evals/                         (playbook) 20-50 real tasks as evals; one per incident
 │  ├─ check.sh
 │  └─ *.json
-├─ ops/
-│  └─ bands.yaml                  (playbook) response tiers: log / diagnose / propose
+├─ ops/                           (suggested path)
+│  └─ bands.yaml                  (playbook file) response tiers: log / diagnose / propose
 ├─ .claude/
 │  ├─ settings.json               (playbook) team hooks
 │  ├─ hooks/                      production-gate.sh, protect-tests.sh
 │  ├─ skills/<name>/SKILL.md      (playbook) institutional knowledge, one policy per skill
 │  ├─ agents/verifier.md          (playbook) repeated jobs as subagents
-│  └─ commands/                   sdlc-* slash commands
+│  └─ commands/                   (suggested) sdlc-* slash commands
 ├─ .github/workflows/
 │  └─ agent-evals.yml             (playbook) evals on CLAUDE.md / .claude changes + nightly
 └─ src/ ...

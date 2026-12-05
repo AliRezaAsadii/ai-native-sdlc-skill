@@ -86,7 +86,7 @@ jobs:
     three-line summary for the PR thread." >> triage.md
 ```
 
-## ops/bands.yaml
+## bands.yaml (the playbook shows the file, not a path; ops/ is our suggestion)
 ```yaml
 metric: ci_test_failure_rate
 baseline: rolling_30d
