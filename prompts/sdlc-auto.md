@@ -1,6 +1,6 @@
 ---
 name: sdlc-auto
-description: Auto mode (adapted) - run intent, spec, plan, build, test and review end to end on a branch, stopping once only for high-impact assumptions; merge and deploy stay human
+description: "Auto mode (adapted) - run intent, spec, plan, build, test and review end to end on a branch, stopping once only for high-impact assumptions; merge and deploy stay human"
 argument-hint: [feature, bug, idea or path to intent.md, plus optional flags --pr --no-stop --resume --e2e]
 ---
 Auto mode (adapted, not part of the playbook). Run the AI-native SDLC for this change in one go: {{ARGS}}
