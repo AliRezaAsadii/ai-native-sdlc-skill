@@ -17,7 +17,7 @@ def parse(p):
     return meta["name"], meta["description"], meta["argument-hint"], m.group(2).strip() + "\n"
 
 prompts = [parse(p) for p in sorted(SRC.glob("sdlc-*.md"))]
-order = ["start", "lite", "intent", "spec", "plan", "build", "test", "review", "deploy", "incident"]
+order = ["start", "lite", "auto", "intent", "spec", "plan", "build", "test", "review", "deploy", "incident"]
 prompts.sort(key=lambda x: order.index(x[0].removeprefix("sdlc-")))
 
 if OUT.exists():
